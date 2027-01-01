@@ -1,4 +1,9 @@
-# Trial Notes
+<p align="center"><img src="docs/icon.png" width="82" alt=""></p>
+<h1 align="center">Trial Notes</h1>
+<p align="center">Private interviews for open source maintainers.</p>
+<p align="center"><a href="https://github.com/oleg-koval/trial-notes/actions/workflows/checks.yml"><img src="https://github.com/oleg-koval/trial-notes/actions/workflows/checks.yml/badge.svg" alt="Checks"></a> <img src="https://img.shields.io/badge/Python-3.9%2B-123f37" alt="Python 3.9+"> <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache_2.0-123f37" alt="Apache 2.0"></a></p>
+
+---
 
 A download tells you someone fetched a file. It doesn't tell you what they tried next. Trial Notes keeps a private record of that conversation, including the people who installed your tool and went back to doing the job by hand.
 
@@ -10,7 +15,8 @@ From the repository root, run this example in a temporary home. The example is f
 
 ```sh
 (
-  export HOME="$(mktemp -d)"
+  tmp=$(mktemp -d) || exit 1
+  export HOME="$tmp"
   printf '%s\n' '{"alias":"t01","stage":"quit","walkthrough":["Installed the CLI","Looked for the import command"],"next_action":"Used a spreadsheet"}' | hooks/after-interview example
   ./trial-notes summary example
   printf '%s\n' '{"alias":"t01"}' | ./trial-notes forget example
@@ -45,3 +51,5 @@ For confirmed or repeat, include `independent: true`, `own_repo: true`, `task` a
 Only record information a volunteer agreed to share. Use aliases, not handles. Notes are plaintext under `~/.local/state/trial-notes/PROJECT.json` with owner-only permissions and per-project locking. Free text isn't automatically redacted. Keep the directory out of version control and shared backups. `forget` removes a record from the current file, not from backups. Protect any input files too. No network calls. Treat counts for small groups as private.
 
 Apache-2.0. See [LICENSE](LICENSE).
+
+[Support](SUPPORT.md) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [Changes](CHANGELOG.md) · [Maintainer](https://github.com/oleg-koval)

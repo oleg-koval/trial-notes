@@ -1,0 +1,24 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trial Notes · Private interviews for open source maintainers</title>
+<meta name="description" content="Record where a developer stopped during setup. Keep notes local and count independent trials separately.">
+<meta property="og:title" content="Trial Notes · Where did they stop?"><meta property="og:image" content="https://oleg-koval.github.io/trial-notes/social.png"><meta property="og:type" content="website"><meta property="og:url" content="https://oleg-koval.github.io/trial-notes/"><meta name="twitter:card" content="summary_large_image"><link rel="icon" href="icon.svg">
+<style>
+body{background:#fbf6e8;color:#123f37;max-width:48rem;margin:auto;padding:5vw;font:1.16rem/1.6 system-ui}header{display:flex;align-items:center;gap:12px;border-bottom:1px solid;padding-bottom:1em}header a{margin-left:auto}a{color:inherit;text-underline-offset:4px}h1,h2,blockquote{font:normal clamp(2.2rem,7vw,4.7rem)/1.07 Georgia,serif;letter-spacing:-.03em}h2,blockquote{font-size:2rem}blockquote{margin:1em 0;border-left:5px solid #be491e;padding-left:1rem}pre{padding:1rem;background:#123f37;color:#fff8e6;overflow:auto;font-size:.95rem}small{font:bold .83rem monospace;color:#983b19}section{margin:3rem 0}code{overflow-wrap:anywhere}pre code{overflow-wrap:normal}
+</style><header><img src="icon.svg" width="44" alt=""><strong>Trial Notes</strong><a href="https://github.com/oleg-koval/trial-notes">GitHub</a></header>
+<main><h1>Where did they stop?</h1><p>A developer downloads your CLI and never comes back. Ask them to walk you through the last few steps. Trial Notes keeps their answer on your machine, separate from your count of completed trials.</p>
+<section><small>01 / FICTIONAL INTERVIEW</small><blockquote>“I installed it, looked for an import command and went back to my spreadsheet.”</blockquote><p>That's one walkthrough and zero completed trials. The next question: what did they expect the import command to do?</p></section>
+<section><small>02 / TRY IT LOCALLY</small><h2>Run a disposable example</h2><p>On Linux or macOS with Git and Python 3.9+, review the <a href="https://github.com/oleg-koval/trial-notes/blob/main/trial-notes">CLI</a> and <a href="https://github.com/oleg-koval/trial-notes/blob/main/hooks/after-interview">hook</a> before running them.</p>
+<pre tabindex="0"><code>git clone https://github.com/oleg-koval/trial-notes.git
+cd trial-notes
+(
+  tmp=$(mktemp -d) || exit 1
+  export HOME="$tmp"
+  hooks/after-interview demo &lt;&lt;'JSON'
+{"alias":"t01","stage":"quit",
+ "walkthrough":["Installed","Looked for import"],
+ "next_action":"Used a spreadsheet"}
+JSON
+  ./trial-notes summary demo
+  echo '{"alias":"t01"}' | ./trial-notes forget demo
+)</code></pre></section>
+<section><small>03 / YOUR PROJECT</small><h2>Ask before keeping a note</h2><p>Use an alias. Leave out names, code and logs. Notes are plaintext in <code>~/.local/state/trial-notes/</code>. Only totals go to standard output.</p><a href="https://github.com/oleg-koval/trial-notes#what-counts">Read the counting rules</a> · <a href="https://github.com/oleg-koval/trial-notes/blob/main/SKILL.md">Use the agent skill</a></section></main></html>

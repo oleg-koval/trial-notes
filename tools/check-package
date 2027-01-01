@@ -1,0 +1,12 @@
+#!/bin/bash
+set -euo pipefail
+cd "$(dirname "$0")/.."
+out=$(mktemp -d)
+git archive --format=zip --prefix=trial-notes/ HEAD -- trial-notes test_trials.py hooks/after-interview README.md SKILL.md SECURITY.md SUPPORT.md LICENSE CHANGELOG.md CONTRIBUTING.md CODE_OF_CONDUCT.md .charter docs > "$out/trial-notes.zip"
+cd "$out"
+shasum -a 256 trial-notes.zip > trial-notes.zip.sha256
+unzip -q trial-notes.zip
+cd trial-notes
+test -x trial-notes && test -x hooks/after-interview
+python3 -B -m unittest discover >&2
+printf '%s\n' "$out"

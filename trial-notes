@@ -1,17 +1,27 @@
 #!/usr/bin/env python3
 """Local, consent-based trial notes. Only counts go to stdout."""
+
 import argparse
 import fcntl
 import json
 import os
-from pathlib import Path
 import re
 import sys
 import tempfile
+from pathlib import Path
 
-STAGES = ('volunteered', 'setup', 'quit', 'trying', 'confirmed', 'repeat')
-NOTES = {'task', 'result', 'second_task', 'friction', 'next_action', 'docs', 'feedback_issue', 'release'}
-FLAGS = {'independent', 'own_repo', 'installed_then_quit'}
+STAGES = ("volunteered", "setup", "quit", "trying", "confirmed", "repeat")
+NOTES = {
+    "task",
+    "result",
+    "second_task",
+    "friction",
+    "next_action",
+    "docs",
+    "feedback_issue",
+    "release",
+}
+FLAGS = {"independent", "own_repo", "installed_then_quit"}
 
 
 def require(condition):
@@ -20,7 +30,7 @@ def require(condition):
 
 
 def slug(value):
-    require(isinstance(value, str) and re.fullmatch('[a-z0-9][a-z0-9_-]{0,62}', value))
+    require(isinstance(value, str) and re.fullmatch("[a-z0-9][a-z0-9_-]{0,62}", value))
     return value
 
 
@@ -29,60 +39,71 @@ def note(value):
 
 
 def summarize(entries):
-    totals = dict.fromkeys(STAGES + ('walks', 'quit_walks'), 0)
+    totals = dict.fromkeys(STAGES + ("walks", "quit_walks"), 0)
     for alias, row in entries.items():
         slug(alias)
-        require(isinstance(row, dict) and set(row) <= NOTES | FLAGS | {'stage', 'walkthrough'})
-        stage = row['stage']
+        require(
+            isinstance(row, dict)
+            and set(row) <= NOTES | FLAGS | {"stage", "walkthrough"}
+        )
+        stage = row["stage"]
         require(stage in STAGES)
         for field in FLAGS & row.keys():
             require(type(row[field]) is bool)
         for field in NOTES & row.keys():
             note(row[field])
-        if stage in ('confirmed', 'repeat'):
-            require(row['independent'] and row['own_repo'] and row['task'] and row['result'])
-            if stage == 'repeat':
-                require(row['second_task'])
-                totals['confirmed'] += 1
-        if 'walkthrough' in row:
-            steps = row['walkthrough']
+        if stage in ("confirmed", "repeat"):
+            require(
+                row["independent"] and row["own_repo"] and row["task"] and row["result"]
+            )
+            if stage == "repeat":
+                require(row["second_task"])
+                totals["confirmed"] += 1
+        if "walkthrough" in row:
+            steps = row["walkthrough"]
             require(isinstance(steps, list) and 2 <= len(steps) <= 30)
             for step in steps:
                 note(step)
-            totals['walks'] += 1
-            totals['quit_walks'] += int(stage == 'quit' or row.get('installed_then_quit', False))
+            totals["walks"] += 1
+            totals["quit_walks"] += int(
+                stage == "quit" or row.get("installed_then_quit", False)
+            )
         totals[stage] += 1
     return totals
 
 
 def private_directory():
-    root = Path.home() / '.local/state/trial-notes'
+    root = Path.home() / ".local/state/trial-notes"
     require(root.is_absolute())
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     info = root.lstat()
-    require(not root.is_symlink() and info.st_uid == os.getuid() and not info.st_mode & 0o077)
+    require(
+        not root.is_symlink()
+        and info.st_uid == os.getuid()
+        and not info.st_mode & 0o077
+    )
     return root
 
 
 def update(action, project, payload):
     root = private_directory()
-    path = root / (slug(project) + '.json')
-    with (root / (project + '.lock')).open('a') as lock:
+    path = root / (slug(project) + ".json")
+    with (root / (project + ".lock")).open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         require(not path.is_symlink())
-        entries = json.loads(path.read_text(encoding='utf8')) if path.exists() else {}
+        entries = json.loads(path.read_text(encoding="utf8")) if path.exists() else {}
         require(isinstance(entries, dict))
-        if action == 'summary':
+        if action == "summary":
             return summarize(entries)
         require(isinstance(payload, dict))
-        alias = slug(payload.pop('alias'))
-        if action == 'forget':
+        alias = slug(payload.pop("alias"))
+        if action == "forget":
             require(not payload)
             del entries[alias]
         else:
             entries[alias] = payload
         counts = summarize(entries)
-        with tempfile.NamedTemporaryFile('w', dir=root, delete=False) as out:
+        with tempfile.NamedTemporaryFile("w", dir=root, delete=False) as out:
             json.dump(entries, out, indent=2)
             out.flush()
             os.fsync(out.fileno())
@@ -90,15 +111,15 @@ def update(action, project, payload):
         return counts
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     os.umask(0o077)
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['put', 'forget', 'summary'])
-    parser.add_argument('project')
+    parser.add_argument("action", choices=["put", "forget", "summary"])
+    parser.add_argument("project")
     args = parser.parse_args()
     try:
-        body = None if args.action == 'summary' else json.load(sys.stdin)
+        body = None if args.action == "summary" else json.load(sys.stdin)
         print(json.dumps(update(args.action, args.project, body)))
     except (ValueError, KeyError, OSError, TypeError, RecursionError):
-        print('Check the record, alias and private state directory.', file=sys.stderr)
+        print("Check the record, alias and private state directory.", file=sys.stderr)
         sys.exit(2)

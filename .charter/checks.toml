@@ -1,0 +1,5 @@
+[[check]]
+id = "trial-notes"
+rules = ["R1"]
+run = "python3 -B -m unittest discover"
+output = "exit"
