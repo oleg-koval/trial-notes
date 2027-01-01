@@ -1,0 +1,7 @@
+version = 1
+
+[[rule]]
+id = "R1"
+section = "Privacy"
+text = "Project summaries must isolate volunteers, omit notes and respect withdrawal."
+enforce = ["check"]
