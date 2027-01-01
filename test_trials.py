@@ -34,3 +34,25 @@ class Trials(unittest.TestCase):
         self.cli('put',row)
         result = self.cli('put',dict(row,stage='repeat',second_task='another bug'))
         self.assertEqual((result['confirmed'],result['repeat']),(1,1))
+
+    def test_interview_hook_and_withdrawal(self):
+        hook = Path(__file__).parent / 'hooks/after-interview'
+        row = dict(alias='t03', stage='quit', walkthrough=['installed', 'PRIVATE'], next_action='manual')
+        result = subprocess.run([str(hook), 'one'], input=json.dumps(row), text=True, capture_output=True,
+                                env=dict(os.environ, HOME=self.home), check=True)
+        self.assertNotIn('PRIVATE', result.stdout + result.stderr)
+        self.assertEqual(json.loads(result.stdout)['quit_walks'], 1)
+        state = Path(self.home) / '.local/state/trial-notes/one.json'
+        self.assertEqual(state.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(state.parent.stat().st_mode & 0o777, 0o700)
+        self.cli('put', dict(row, stage='confirmed', independent='yes'), code=2)
+        self.assertEqual(self.cli('summary')['quit'], 1)
+        self.assertEqual(self.cli('forget', {'alias':'t03'})['walks'], 0)
+        self.assertEqual(json.loads(state.read_text()), {})
+
+    def test_bad_evidence(self):
+        row = dict(alias='t01',stage='confirmed',independent=True,own_repo=True,task='PRIVATE',result='failed')
+        for change in [dict(task=' '),dict(own_repo=False),dict(independent=1),dict(stage='repeat'),
+                       dict(walkthrough=['only']),dict(email='PRIVATE'),dict(alias='../../x')]:
+            self.cli('put',dict(row, **change),code=2)
+        self.assertEqual(self.cli('summary')['confirmed'], 0)

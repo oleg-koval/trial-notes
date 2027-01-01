@@ -1,0 +1,6 @@
+#!/bin/sh
+# Caller chooses the project. stdin is one reviewed record, never a transcript.
+set -eu
+[ "$#" -eq 1 ] || { echo 'Usage: after-interview PROJECT < reviewed.json' >&2; exit 2; }
+here=$(CDPATH='' cd -P "$(dirname "$0")/.." && pwd)
+exec python3 -I -B "$here/trial-notes" put "$1"
